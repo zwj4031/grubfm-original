@@ -117,7 +117,10 @@ OPNsense 也要、exFAT 也要……三天连环追问，硬是把 grubfm 逼成
 - **btrfs 宿主 ventoy 路径不可用**（chunk 为空），legacy 入口不受影响。
 - **大包 dm 扫描慢**：Batocera 大懒人包走 dm 入口要整文件读一遍，
   等得人心慌。建议 legacy 入口，或去 grubfm-plus 用 Aromatic 线走 dm。
-- **Secure Boot 需关闭**，老内核 OpenWrt dm 不可用时落 legacy（能启，就是慢点）。
+- **Secure Boot**：原版线核心没有 lockdown 这套（核查过预编译模块，
+  无 `grub_is_lockdown` 引用），SB 开着 NTFS 分区照样可见；但 grubfm
+  的 efi 本身没签名，固件 SB 仍会拦未签名 efi，要么关 SB，要么走
+  shim/MOK 给它签名。老内核 OpenWrt dm 不可用时落 legacy（能启，就是慢点）。
 - **GUI 点选未自动化全验**：自动化走的是菜单脚本等价路径，
   真机点选靠江南一根葱截图抓 bug，这流程已经抓出好几处了，哈哈~~
 
@@ -161,7 +164,7 @@ OPNsense 也要、exFAT 也要……三天连环追问，硬是把 grubfm 逼成
 - 启动时 GUI 前还有少量 Apple 分区 / No such variable 串口噪音，不影响使用
 - 老内核 OpenWrt（如 4.19）官方插件无对应 dm-mod，dm 入口会干净提示并
   自动落 legacy hook 启动，不刷屏
-- `.img.gz` 不支持，需先解压；Secure Boot 需关闭
+- `.img.gz` 不支持，需先解压；未签名 efi 需关 SB 或 shim/MOK 签名（核心无 lockdown，NTFS 可见）
 - Batocera `autoresize=true` 不能把 share 扩到超过 img 文件本身大小
 
 ## 用法
