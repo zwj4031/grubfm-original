@@ -324,4 +324,20 @@ mcopy -i build/efi.img grubfmia32.efi ::EFI/BOOT/BOOTIA32.EFI
 xorriso -as mkisofs -l -R -hide-joliet boot.catalog -b fmldr -no-emul-boot -allow-lowercase -boot-load-size 4 -boot-info-table -eltorito-alt-boot -e efi.img -no-emul-boot -o grubfm_multiarch.iso build
 
 rm -r build
+# Ship the real (patched, full-arch) runtime as ./ventoy too
+# (Release ventoy.zip): unzip to the image partition root.
+rm -rf ventoy
+cp -r .ventoy-full ventoy
+cat > ventoy/README.txt <<'EOF'
+Ventoy runtime (official Ventoy 1.1.19, hook patched for ordinary disks)
+is embedded in each grubfm binary's memdisk (/boot/ventoy) AND shipped
+here as a real ventoy/ folder. Unzip ventoy.zip to the ROOT of the
+partition holding your ISO/WIM/IMG so it becomes /ventoy/ventoy.cpio
+etc. -- the ventoy boot entry prefers this real-partition runtime
+(memdisk is only a fallback; EFI chainload from memdisk can fail with
+"no server specified"). For Windows WIM/VHDX boot you still need
+Microsoft boot plugins (bootmgr / BCD) in the same /ventoy folder,
+same as official Ventoy.
+EOF
+test -f ventoy/ventoy.cpio
 rm -rf .ventoy-full
