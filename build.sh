@@ -71,6 +71,9 @@ fi
 # otherwise never identifies the host disk and the dm img flow hangs.
 ./tools/fetch-ventoy-openwrt-plugin.sh build/boot/ventoy
 python3 ./tools/patch-ventoy-hook.py build/boot/ventoy/ventoy.cpio
+# Remove the consumer's official-device check ("NOT a standard Ventoy
+# device" exit): grubfm boots from ordinary partitions by design.
+python3 ./tools/patch-ventoy-consumer.py build/boot/ventoy
 rm -rf .ventoy-full
 cp -r build/boot/ventoy .ventoy-full
 reset_ventoy() { # $1 = x64|ia32|aa64|x86
@@ -329,7 +332,7 @@ rm -r build
 rm -rf ventoy
 cp -r .ventoy-full ventoy
 cat > ventoy/README.txt <<'EOF'
-Ventoy runtime (official Ventoy 1.1.19, hook patched for ordinary disks)
+Ventoy runtime (official Ventoy 1.1.19, hook + consumer patched for ordinary disks)
 is embedded in each grubfm binary's memdisk (/boot/ventoy) AND shipped
 here as a real ventoy/ folder. Unzip ventoy.zip to the ROOT of the
 partition holding your ISO/WIM/IMG so it becomes /ventoy/ventoy.cpio
