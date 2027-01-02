@@ -38,6 +38,11 @@ then
 fi
 mkdir build
 
+# Hard gate: shipped prebuilt ventoy.mod must contain the Legacy BIOS
+# (ipxe.krn) chain from orig-ventoy/src; a stale .mod would silently
+# ship "requires EFI" on BIOS. Rebuild via orig-ventoy/build-ventoy-mod-orig.sh.
+grep -a -q "ipxe.krn" grub/i386-pc/ventoy.mod || { echo "grub/i386-pc/ventoy.mod lacks Legacy ipxe.krn chain; rebuild orig-ventoy mods"; exit 1; }
+
 echo "common files"
 # Batocera/OpenWrt hooks are injected at boot time with mkinitrd -a
 # from loose files under boot/grubfm/; no cpio packaging needed.

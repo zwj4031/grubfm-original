@@ -1,21 +1,35 @@
 #!/usr/bin/env bash
-# Rebuild ventoy.mod from ../aromatic-grub/grub-core/ventoy/*.c for all
-# platforms shipped by build-aromatic.sh, without a full GRUB bootstrap
-# (gnulib is missing in the Aromatic source drop).
+# Rebuild ventoy.mod from src/*.c (original line) for all platforms
+# shipped by ../build.sh, without a full GRUB bootstrap.
 #
-# Why: grubfm patch in ventoy_unix.c emits hint.ventoy.0.vlnk=1
-# unconditionally. geom_ventoy taste() memcmps the official Ventoy MBR
-# template unless vlnk=1; grubfm disks are not official Ventoy disks, so
-# the geom device was never created and OPNsense died at mountroot
-# error 19. The stock Aromatic ventoy.mod does not have this patch.
+# Why: grubfm patches (ventoy_unix.c vlnk hint, ventoy_boot.c Legacy
+# BIOS ipxe.krn chain, ...) are not in any stock ventoy.mod. The
+# prebuilt copies in mods/<platform>/ and ../grub/<platform>/ are what
+# build.sh/CI ship; rerun this script after touching src/ and commit
+# the refreshed .mod files (build.sh hard-gates on the Legacy string).
 #
-# Usage: ./build-ventoy-mod.sh [platform ...]
+# Needs GRUB headers: set GRUB_SRC to a GRUB 2.11-ish source tree
+# (only include/ + grub-core/map/include are used), or place one at
+# ../grub-src or ../../../grub-src (grub2-batocera workspace layout).
+# Compilers: gcc -m32 (or clang shim, see plus CI), gcc -m64,
+# aarch64-linux-gnu-gcc for arm64-efi.
+#
+# Usage: ./build-ventoy-mod-orig.sh [platform ...]
 #   platforms: i386-pc i386-multiboot i386-efi x86_64-efi arm64-efi
-# Output: ventoy-mods/<platform>/ventoy.mod
-# build-aromatic.sh copies these over the stock modules.
+# Output: mods/<platform>/ventoy.mod (copy to ../grub/<platform>/ too)
 set -euo pipefail
 cd "$(dirname "$0")"
-SRC=../grub-src
+SRC=${GRUB_SRC:-}
+if [ -z "$SRC" ]; then
+  for cand in ../grub-src ../../../grub-src; do
+    if [ -d "$cand/include/grub" ]; then SRC=$cand; break; fi
+  done
+fi
+if [ -z "$SRC" ] || [ ! -d "$SRC/include/grub" ]; then
+  echo "GRUB headers not found: set GRUB_SRC=/path/to/grub-src" >&2
+  exit 1
+fi
+echo "GRUB headers: $SRC"
 OUT=mods
 WORK=build
 mkdir -p "$OUT"
@@ -91,7 +105,7 @@ EOF
   done
   # link relocatable, then stamp .modname/.moddeps like genmoddep would.
   # moddeps copied verbatim from the stock Aromatic module of this platform.
-  local stock="../aromatic-build/grub-aromatic/grub/$plat/ventoy.mod"
+  local stock="${VENTOY_STOCK_DIR:-../grub}/$plat/ventoy.mod"
   local ld_emul objcopy_bin ld_bin=ld
   case "$plat" in
     i386-*)   ld_emul=elf_i386;    objcopy_bin=objcopy ;;

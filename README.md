@@ -54,6 +54,12 @@ OPNsense 也要、exFAT 也要……三天连环追问，硬是把 grubfm 逼成
     普通盘认不出宿主盘的问题）
   - `.vhdx`：vhdboot 模板流程（插件自备，同 wim）
   - **VentoyVlnk 假体兼容**：官方格式的 `.vtoy` 假文件可指向其他盘上的真镜像
+  - **Legacy BIOS 也能走 Ventoy**：BIOS（i386-pc）下选 Boot via Ventoy 不再提示
+    needs EFI、也不再绕回原生方式，而是走官方 Ventoy 传统模式链：
+    vt_* chain 数据填好后 `linux16 ipxe.krn mem:addr:size`，由 ipxe.krn 的
+    INT13 虚拟光驱接管 ISO/img/wim 启动；runtime 仍是真实分区 `/ventoy`
+    优先、内嵌 memdisk 兜底，失败自动落 grubfm 原生方式。
+  - BIOS 加载期无 error 行（SeaBIOS VGA 轮询实查，pc/iso/multiarch 三个 ISO）。
 - **主流 ISO 检测**：Alpine、Debian、Rocky、Manjaro、Void 等检测启动；
   OPNsense 经 ventoy **Legacy** 方式进到 FreeBSD 配置导入界面
   （其 ISO 无 EFI 启动文件，UEFI 下走 legacy 菜单，不要指望 UEFI ventoy）。
@@ -148,6 +154,10 @@ OPNsense 也要、exFAT 也要……三天连环追问，硬是把 grubfm 逼成
 - ISO：Alpine 3.25.1、Debian 13.8 netinst、Rocky 9.9、Void、Manjaro XFCE 26.1
   （含 3.9GB ISO 放 NTFS 经 ventoy 启动）；OPNsense 25.7 ventoy Legacy 通
 - wim / vhdx 链路通到 Windows Boot Manager（插件自备）
+- Legacy BIOS Boot via Ventoy（SeaBIOS）：Alpine ISO 两线均到达 ISOLINUX
+  `boot:`、内核进 64 位 idle（寄存器实查）；Batocera img 经 ventoy hook
+  跑起（`Run /vtoy/vtoy as init`）不回归；PE ISO 两线均进 ipxe.krn 加载
+  （黑屏静止，直盘光盘 WePE 同样黑屏，TCG INT13 慢）
 
 未验证 / 仅检测：
 
@@ -156,6 +166,8 @@ OPNsense 也要、exFAT 也要……三天连环追问，硬是把 grubfm 逼成
 - Alma / CentOS Stream / RHEL / Oracle：同 Rocky 家族，仅 Rocky 实测
 - pfSense：以 OPNsense 代测
 - 真 WinPE wim 进桌面、真 Windows vhdx、非 x86_64 真机启动、GUI 点选全流程
+- Legacy BIOS 下 PE 进桌面（QEMU 未验到桌面）、Alpine login 直接显示、
+  raw/vhd/vhdx/独立 wim 的 legacy 实启、真机 BIOS 实测
   （自动化验证走的是菜单脚本等价路径）
 
 ## 已知限制
@@ -165,6 +177,7 @@ OPNsense 也要、exFAT 也要……三天连环追问，硬是把 grubfm 逼成
 - 启动时 GUI 前还有少量 Apple 分区 / No such variable 串口噪音，不影响使用
 - 老内核 OpenWrt（如 4.19）官方插件无对应 dm-mod，dm 入口会干净提示并
   自动落 legacy hook 启动，不刷屏
+- 文件列表里 `(cd)` 显示 iso9660 163.84P 容量异常（两线共有），未修，不影响启动
 - `.img.gz` 不支持，需先解压；未签名 efi 需关 SB 或 shim/MOK 签名（核心无 lockdown，NTFS 可见）
 - Batocera `autoresize=true` 不能把 share 扩到超过 img 文件本身大小
 
