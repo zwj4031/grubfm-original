@@ -213,6 +213,11 @@ cd ..
 rm -r build/boot/grubfm/x86_64-efi
 # rm build/boot/grubfm/*.efi
 rm build/boot/grubfm/*.xz
+# glob also removed the Batocera/OpenWrt hook xz from boot/; restore
+# them or every later arch (ia32/aa64/multiboot/i386-pc) ships without
+# hooks and Batocera panics unknown-block(1,0).  x64 memdisk above
+# was packed before the rm, which hid this on EFI x86_64.
+cp boot/grubfm/batocera-hook.xz boot/grubfm/openwrt-hook.xz build/boot/grubfm/
 modules=$(cat arch/x64/builtin.lst)
 ./grub/grub-mkimage -m ./build/memdisk.xz -d ./grub/x86_64-efi -p "(memdisk)/boot/grubfm" -c arch/x64/config.cfg -o grubfmx64.efi -O x86_64-efi $modules
 rm build/memdisk.xz
@@ -233,6 +238,7 @@ cd ..
 rm -r build/boot/grubfm/i386-efi
 # rm build/boot/grubfm/*.efi
 rm build/boot/grubfm/*.xz
+cp boot/grubfm/batocera-hook.xz boot/grubfm/openwrt-hook.xz build/boot/grubfm/
 modules=$(cat arch/ia32/builtin.lst)
 ./grub/grub-mkimage -m ./build/memdisk.xz -d ./grub/i386-efi -p "(memdisk)/boot/grubfm" -c arch/ia32/config.cfg -o grubfmia32.efi -O i386-efi $modules
 rm build/memdisk.xz
@@ -253,6 +259,7 @@ cd ..
 rm -r build/boot/grubfm/arm64-efi
 # rm build/boot/grubfm/*.efi
 rm build/boot/grubfm/*.xz
+cp boot/grubfm/batocera-hook.xz boot/grubfm/openwrt-hook.xz build/boot/grubfm/
 modules=$(cat arch/aa64/builtin.lst)
 ./grub/grub-mkimage -m ./build/memdisk.xz -d ./grub/arm64-efi -p "(memdisk)/boot/grubfm" -c arch/aa64/config.cfg -o grubfmaa64.efi -O arm64-efi $modules
 rm build/memdisk.xz
@@ -273,6 +280,7 @@ find ./boot | cpio -o -H newc | xz -9 -e > ./memdisk.xz
 cd ..
 rm -r build/boot/grubfm/i386-multiboot
 rm build/boot/grubfm/*.xz
+cp boot/grubfm/batocera-hook.xz boot/grubfm/openwrt-hook.xz build/boot/grubfm/
 rm build/boot/grubfm/memdisk
 rm build/boot/grubfm/grub.exe
 modules=$(cat arch/multiboot/builtin.lst)
@@ -293,6 +301,9 @@ cp arch/legacy/insmod.lst build/boot/grubfm/
 cp arch/multiboot/*.xz build/boot/grubfm/
 cp arch/multiboot/memdisk build/boot/grubfm/
 cp arch/multiboot/grub.exe build/boot/grubfm/
+# hard gate: hooks must be in the pc fm.loop
+test -f build/boot/grubfm/batocera-hook.xz || { echo "batocera-hook.xz missing from fm.loop tree"; exit 1; }
+test -f build/boot/grubfm/openwrt-hook.xz || { echo "openwrt-hook.xz missing from fm.loop tree"; exit 1; }
 cd build
 find ./boot | cpio -o -H newc | xz -9 -e > ./fm.loop
 cd ..
